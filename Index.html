@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>UC Student Portal</title>
+
+<style>
+    :root{
+        --bg1:#0a0f2d;
+        --bg2:#1b0446;
+        --card-bg:rgba(255,255,255,0.08);
+        --accent:#8a5cff;
+        --accent-glow:#b891ff;
+        --danger:#ff4d6d;
+        --success:#4dffa6;
+        --muted:#b8b8d9;
+    }
+
+    body{
+        margin:0;
+        min-height:100vh;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding:20px;
+        background:radial-gradient(circle at top, var(--bg2), var(--bg1));
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .card{
+        backdrop-filter: blur(14px);
+        background: var(--card-bg);
+        width:340px; 
+        max-width:95%;
+        padding:30px;
+        border-radius:16px;
+        box-shadow:0 0 25px rgba(138, 92, 255, 0.4);
+        border:1px solid rgba(255,255,255,0.1);
+        text-align: center; 
+    }
+
+    h1{
+        margin:0 0 8px;
+        font-size:26px;
+        color:white;
+        text-shadow:0 0 12px var(--accent-glow);
+    }
+
+    .lead{
+        margin:0 0 18px;
+        color:var(--muted);
+        font-size:14px;
+    }
+
+    .input-group {
+        position: relative;
+        margin-bottom: 16px;
+    }
+    input[type="text"], input[type="password"]{
+        width:100%;
+        padding:10px; 
+        height: 40px; 
+        border-radius:8px;
+        border:2px solid rgba(255,255,255,0.2);
+        background:rgba(255,255,255,0.15);
+        color:black; 
+        font-size:14px;
+        transition:0.2s ease-in-out;
+        box-shadow:0 0 6px rgba(138,92,255,0.4);
+        box-sizing: border-box; 
+    }
+    input:focus{
+        border-color:var(--accent);
+        box-shadow:0 0 10px rgba(168,118,255,0.7);
+        outline:none;
+        background:white;
+        color:black;
+    }
+
+    .pw-toggle{
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        padding: 5px;
+        background: none;
+        border: none;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: bold;
+        z-index: 10;
+        transition: color 0.1s;
+    }
+    .pw-toggle:hover {
+        color: white;
+    }
+    .pw-toggle:focus {
+        outline: 1px dashed var(--muted);
+    }
+
+
+    .hint{
+        color:var(--muted);
+        font-size:12px;
+        margin-top:-8px;
+        margin-bottom:12px;
+        text-align: left; 
+    }
+
+    #loginBtn{
+        width:100%;
+        padding:12px;
+        border:none;
+        border-radius:8px;
+        font-size:16px;
+        font-weight:bold;
+        color:white;
+        cursor:pointer;
+        background:linear-gradient(90deg, #7b33ff, #ad4fff);
+        box-shadow:0 0 12px rgba(168,118,255,0.6);
+        transition:transform 0.15s;
+        margin-bottom: 15px; 
+    }
+
+    #loginBtn:disabled{
+        opacity:0.5;
+        cursor:not-allowed;
+    }
+
+    .msg{
+        padding:12px;
+        border-radius:8px;
+        font-size:14px;
+        margin-bottom:12px;
+        color:white;
+        text-align: left;
+    }
+
+    .msg.error{
+        background:rgba(255, 77, 109, 0.2);
+        border:1px solid var(--danger);
+        box-shadow:0 0 12px rgba(255, 77, 109, 0.4);
+    }
+
+    .msg.success{
+        background:rgba(77, 255, 166, 0.15);
+        border:1px solid var(--success);
+        box-shadow:0 0 12px rgba(77,255,166,0.4);
+    }
+
+    .small{
+        font-size:12px;
+        color:var(--muted);
+        text-align: left;
+    }
+
+    .locked{
+        color:var(--danger);
+        font-weight:700;
+    }
+    
+    form{
+        display:flex;
+        flex-direction:column;
+        gap:6px;
+    }
+</style>
+</head>
+
+<body>
+    <main class="card" aria-labelledby="title">
+        <h1 id="title">UC Student Portal</h1>
+
+        <div id="messageArea"></div>
+
+        <form id="loginForm" novalidate>
+            <div class="input-group">
+                <input id="username" type="text" placeholder="Enter username">
+            </div>
+
+            <div class="input-group">
+                <input id="password" type="password" placeholder="Enter password">
+                <button type="button" class="pw-toggle" id="togglePw">Show</button>
+            </div>
+            
+            <p class="hint">Min 8 characters</p>
+
+            <button id="loginBtn" type="submit">Login</button>
+
+            <div class="small" style="margin-top:10px;">
+                Attempts: <span id="attempts">0</span>/3 
+                &nbsp;&nbsp;•&nbsp;&nbsp;
+                Status: <span id="statusText">Active</span>
+            </div>
+            
+        </form>
+
+    </main>
+
+<script>
+
+(function(){
+    const VALID_USERNAME = 'validUser';
+    const VALID_PASSWORD = 'ValidPass123';
+    const MAX_ATTEMPTS = 3;
+
+    const form = document.getElementById('loginForm');
+    const msgArea = document.getElementById('messageArea');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const attemptsSpan = document.getElementById('attempts');
+    const statusText = document.getElementById('statusText');
+    const loginBtn = document.getElementById('loginBtn');
+    const togglePw = document.getElementById('togglePw'); 
+
+   
+    function getAttempts(){ return parseInt(localStorage.getItem('mock_attempts')||'0'); }
+    function setAttempts(n){ localStorage.setItem('mock_attempts', n); attemptsSpan.textContent = n; }
+    function isLocked(){ return localStorage.getItem('mock_locked') === '1'; }
+    function setLocked(v){
+        localStorage.setItem('mock_locked', v ? '1':'0');
+        statusText.textContent = v ? 'Locked':'Active';
+        if(v) statusText.classList.add('locked');
+        else statusText.classList.remove('locked');
+    }
+    
+   
+    if (window.location.search === '?reset') {
+        localStorage.removeItem('mock_attempts');
+        localStorage.removeItem('mock_locked');
+        window.location.replace(window.location.pathname);
+        return; 
+    }
+    
+  
+    attemptsSpan.textContent = getAttempts();
+    setLocked(isLocked());
+    if(isLocked()) disableForm();
+    
+   
+    togglePw.onclick = function() {
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            togglePw.textContent = 'Hide';
+        } else {
+            passwordInput.type = 'password';
+            togglePw.textContent = 'Show';
+        }
+    };
+
+
+    form.onsubmit=function(e){
+        e.preventDefault();
+        message('');
+
+        if(isLocked()) return message("Your account is locked. Contact administrator.", "error");
+
+        let u = usernameInput.value.trim();
+        let p = passwordInput.value;
+
+        if(u === '' || p === '') return message("All fields are required.", "error");
+        if(p.length < 8) return message("Password must be at least 8 characters long.", "error");
+
+        if(u===VALID_USERNAME && p===VALID_PASSWORD){
+            setAttempts(0);
+            setLocked(false);
+            return message("Login successful — redirecting…", "success");
+        }
+
+        let attempts = getAttempts()+1;
+        setAttempts(attempts);
+        message("Invalid login credentials.", "error");
+
+        if(attempts>=MAX_ATTEMPTS){
+            setLocked(true);
+            disableForm();
+            message("Your account is locked. Contact administrator.", "error");
+        }
+    };
+
+    function message(text, type){
+        if(!text){ msgArea.innerHTML=""; return; }
+        msgArea.innerHTML = `<div class="msg ${type}">${text}</div>`;
+    }
+
+    function disableForm(){
+        usernameInput.disabled=true;
+        passwordInput.disabled=true;
+        loginBtn.disabled=true;
+        togglePw.disabled=true;
+    }
+})();
+</script>
+</body>
+</html>
